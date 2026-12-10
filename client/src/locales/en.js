@@ -7,6 +7,11 @@ export default {
     finance: 'Finance',
     demandForecast: 'Demand Forecast',
     restocking: 'Restocking',
+    reports: 'Reports',
+    skipToContent: 'Skip to main content',
+    mainNavigation: 'Main navigation',
+    openMenu: 'Open navigation menu',
+    closeMenu: 'Close navigation menu',
     companyName: 'Catalyst Components',
     subtitle: 'Inventory Management System'
   },
@@ -14,6 +19,7 @@ export default {
   // Dashboard
   dashboard: {
     title: 'Overview',
+    description: 'Key performance indicators, order health and inventory shortages at a glance',
     kpi: {
       title: 'Key Performance Indicators',
       inventoryTurnover: 'Inventory Turnover Rate',
@@ -242,7 +248,8 @@ export default {
     category: 'Category',
     orderStatus: 'Order Status',
     all: 'All',
-    allMonths: 'All Months'
+    allMonths: 'All Months',
+    reset: 'Reset all filters'
   },
 
   // Statuses
@@ -340,9 +347,15 @@ export default {
     close: 'Close'
   },
 
+  // Reports
+  reports: {
+    description: 'View quarterly performance metrics and monthly trends'
+  },
+
   // Tasks Modal
   tasks: {
     title: 'My Tasks',
+    deleteTask: 'Delete task',
     taskTitle: 'Task Title',
     taskTitlePlaceholder: 'Enter task title...',
     priority: 'Priority',

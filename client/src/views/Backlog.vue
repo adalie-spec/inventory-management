@@ -1,8 +1,10 @@
 <template>
   <div class="backlog">
     <div class="page-header">
-      <h2>Backlog Management</h2>
-      <p>Track and resolve inventory shortages</p>
+      <div class="page-header-text">
+        <h1>Backlog Management</h1>
+        <p>Track and resolve inventory shortages</p>
+      </div>
     </div>
 
     <div v-if="loading" class="loading">Loading backlog...</div>
@@ -31,10 +33,8 @@
         <div class="card-header">
           <h3 class="card-title">Backlog Items</h3>
         </div>
-        <div v-if="backlogItems.length === 0" style="padding: 3rem; text-align: center;">
-          <p style="font-size: 1.125rem; color: #10b981; font-weight: 600;">
-            ✓ No backlog items - all orders can be fulfilled!
-          </p>
+        <div v-if="backlogItems.length === 0" class="empty-state">
+          <p>No backlog items - all orders can be fulfilled!</p>
         </div>
         <div v-else class="table-container">
           <table>
@@ -63,7 +63,8 @@
                   </span>
                 </td>
                 <td>
-                  <span :style="{ color: item.days_delayed > 7 ? '#ef4444' : '#f59e0b' }">
+                  <!-- classes instead of inline hex so the colors come from the status tokens -->
+                  <span :class="['days-delayed', item.days_delayed > 7 ? 'is-late' : 'is-delayed']">
                     {{ item.days_delayed }} days
                   </span>
                 </td>
@@ -150,3 +151,29 @@ export default {
   }
 }
 </script>
+
+<style scoped>
+.empty-state {
+  padding: var(--space-8) var(--space-4);
+  text-align: center;
+}
+
+.empty-state p {
+  font-size: 1.063rem;
+  font-weight: 600;
+  color: var(--color-success-text);
+}
+
+.days-delayed {
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.days-delayed.is-late {
+  color: var(--color-danger-text);
+}
+
+.days-delayed.is-delayed {
+  color: var(--color-warning-text);
+}
+</style>

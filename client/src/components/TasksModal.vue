@@ -2,10 +2,11 @@
   <Teleport to="body">
     <Transition name="modal">
       <div v-if="isOpen" class="modal-overlay" @click="close">
-        <div class="modal-container tasks-modal-container" @click.stop>
+        <!-- role/aria-modal/aria-labelledby: expose the overlay as a dialog to assistive tech -->
+        <div class="modal-container tasks-modal-container" role="dialog" aria-modal="true" aria-labelledby="tasks-modal-title" @click.stop>
           <div class="modal-header">
-            <h3 class="modal-title">{{ t('tasks.title') }}</h3>
-            <button class="close-button" @click="close">
+            <h2 id="tasks-modal-title" class="modal-title">{{ t('tasks.title') }}</h2>
+            <button type="button" class="close-button" :aria-label="t('common.close')" @click="close">
               <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
                 <path d="M15 5L5 15M5 5L15 15" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
               </svg>
@@ -54,7 +55,7 @@
                 </div>
 
                 <div class="form-group-btn">
-                  <button @click="handleAddTask" class="task-add-btn" :disabled="!newTask.title.trim() || !newTask.dueDate">
+                  <button type="button" @click="handleAddTask" class="task-add-btn" :disabled="!newTask.title.trim() || !newTask.dueDate">
                     {{ t('tasks.addTask') }}
                   </button>
                 </div>
@@ -85,7 +86,7 @@
                     />
                     <span class="task-title" @click="$emit('toggle-task', task.id)">{{ task.title }}</span>
                   </div>
-                  <button @click="$emit('delete-task', task.id)" class="task-delete-btn" title="Delete task">
+                  <button type="button" @click="$emit('delete-task', task.id)" class="task-delete-btn" :title="t('tasks.deleteTask')" :aria-label="t('tasks.deleteTask')">
                     ×
                   </button>
                 </div>
@@ -110,7 +111,7 @@
           </div>
 
           <div class="modal-footer">
-            <button class="btn-secondary" @click="close">{{ t('profileDetails.close') }}</button>
+            <button type="button" class="btn-secondary" @click="close">{{ t('profileDetails.close') }}</button>
           </div>
         </div>
       </div>
@@ -247,26 +248,28 @@ export default {
 <style scoped>
 .modal-overlay {
   position: fixed;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
-  background: rgba(0, 0, 0, 0.5);
+  inset: 0;
+  background: rgba(15, 23, 42, .5);
   display: flex;
   align-items: center;
   justify-content: center;
-  z-index: 1000;
+  z-index: 2000; /* above sidebar (200), its backdrop (190) and the top bar (100) */
+  padding: var(--space-4);
 }
 
 .modal-container {
-  background: white;
-  border-radius: 12px;
-  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
-  width: 90%;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-md);
+  width: 100%;
   max-width: 700px;
-  max-height: 85vh;
+  /* dvh keeps the modal inside the viewport when mobile browser chrome shows; vh is the fallback */
+  max-height: calc(100vh - var(--space-6));
+  max-height: calc(100dvh - var(--space-6));
   display: flex;
   flex-direction: column;
+  overflow: hidden;
 }
 
 .tasks-modal-container {
@@ -277,91 +280,90 @@ export default {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 1.5rem 2rem;
-  border-bottom: 2px solid #e2e8f0;
+  gap: var(--space-3);
+  padding: var(--space-4) var(--space-5);
+  border-bottom: 1px solid var(--color-border);
 }
 
 .modal-title {
-  font-size: 1.5rem;
-  font-weight: 600;
-  color: #0f172a;
+  font-size: 1.063rem;
+  font-weight: 700;
+  color: var(--color-text);
+  letter-spacing: -0.025em;
   margin: 0;
 }
 
 .close-button {
   background: none;
   border: none;
-  color: #64748b;
+  color: var(--color-text-muted);
   cursor: pointer;
-  padding: 0.5rem;
+  padding: var(--space-2);
   display: flex;
   align-items: center;
   justify-content: center;
-  border-radius: 6px;
-  transition: all 0.2s ease;
+  border-radius: var(--radius-sm);
+  transition: background-color .15s ease, color .15s ease;
 }
 
 .close-button:hover {
-  background: #f1f5f9;
-  color: #0f172a;
+  background: var(--color-surface-muted);
+  color: var(--color-text);
 }
 
 .modal-body {
-  padding: 2rem;
+  padding: var(--space-5);
   overflow-y: auto;
   flex: 1;
 }
 
 .modal-footer {
-  padding: 1.5rem 2rem;
-  border-top: 2px solid #e2e8f0;
+  padding: var(--space-4) var(--space-5);
+  border-top: 1px solid var(--color-border);
   display: flex;
   justify-content: flex-end;
-  gap: 1rem;
+  gap: var(--space-3);
 }
 
 .btn-secondary {
-  padding: 0.75rem 1.5rem;
-  background: #f1f5f9;
-  color: #475569;
-  border: none;
-  border-radius: 8px;
+  padding: var(--space-2) var(--space-4);
+  background: var(--color-surface);
+  color: var(--color-text-secondary);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-md);
   font-weight: 600;
+  font-size: .875rem;
+  font-family: inherit;
   cursor: pointer;
-  transition: all 0.2s ease;
+  transition: background-color .15s ease;
 }
 
 .btn-secondary:hover {
-  background: #e2e8f0;
+  background: var(--color-surface-muted);
 }
 
-/* Task Form */
+/* Task form */
 .task-form {
-  background: #f8fafc;
-  border-radius: 12px;
-  padding: 1.5rem;
-  margin-bottom: 1.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  background: var(--color-bg);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  padding: var(--space-5);
 }
 
 .form-row {
   display: flex;
-  gap: 1rem;
-  margin-bottom: 1rem;
-}
-
-.form-row:last-child {
-  margin-bottom: 0;
+  gap: var(--space-4);
 }
 
 .form-group {
   display: flex;
   flex-direction: column;
-  gap: 0.5rem;
+  gap: var(--space-2);
   flex: 1;
-}
-
-.form-group.flex-1 {
-  flex: 1;
+  min-width: 0;
 }
 
 .form-group-btn {
@@ -370,152 +372,160 @@ export default {
 }
 
 label {
-  font-size: 0.875rem;
+  font-size: .875rem;
   font-weight: 600;
-  color: #475569;
+  color: var(--color-text-secondary);
 }
 
 .task-input,
 .task-select {
-  padding: 0.75rem;
-  border: 2px solid #e2e8f0;
-  border-radius: 8px;
-  font-size: 0.95rem;
-  transition: border-color 0.2s ease;
+  padding: var(--space-2) var(--space-3);
+  min-height: 2.5rem;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font-size: .938rem;
   font-family: inherit;
+  transition: border-color .15s ease;
 }
 
-.task-input:focus,
-.task-select:focus {
-  outline: none;
-  border-color: #667eea;
+/* No outline reset: the global :focus-visible ring stays; the border just reinforces it */
+.task-input:focus-visible,
+.task-select:focus-visible {
+  border-color: var(--color-primary);
 }
 
 .task-select {
   cursor: pointer;
-  background: white;
 }
 
 .task-add-btn {
-  padding: 0.75rem 1.75rem;
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-  color: white;
+  min-height: 2.5rem;
+  padding: var(--space-2) var(--space-5);
+  background: var(--color-primary);
+  color: #ffffff;
   border: none;
-  border-radius: 8px;
+  border-radius: var(--radius-md);
+  font-size: .875rem;
   font-weight: 600;
+  font-family: inherit;
   cursor: pointer;
-  transition: transform 0.2s ease, opacity 0.2s ease;
+  transition: background-color .15s ease;
   white-space: nowrap;
-  height: fit-content;
 }
 
 .task-add-btn:hover:not(:disabled) {
-  transform: translateY(-2px);
+  background: var(--color-primary-hover);
 }
 
 .task-add-btn:disabled {
-  opacity: 0.5;
+  opacity: .5;
   cursor: not-allowed;
 }
 
 .tasks-divider {
   height: 1px;
-  background: #e2e8f0;
-  margin: 2rem 0;
+  background: var(--color-border);
+  margin: var(--space-5) 0;
 }
 
 .no-tasks {
   text-align: center;
-  padding: 3rem;
-  color: #64748b;
-  font-size: 1.1rem;
-  font-style: italic;
+  padding: var(--space-8) var(--space-4);
+  color: var(--color-text-muted);
+  font-size: .938rem;
 }
 
 .tasks-list {
   display: flex;
   flex-direction: column;
-  gap: 0.75rem;
+  gap: var(--space-3);
 }
 
 .task-item {
-  background: white;
-  border: 2px solid #e2e8f0;
-  border-radius: 10px;
-  padding: 1rem 1.25rem;
-  transition: all 0.2s ease;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  padding: var(--space-3) var(--space-4);
+  box-shadow: var(--shadow-sm);
+  transition: border-color .15s ease, box-shadow .15s ease;
 }
 
 .task-item:hover {
-  border-color: #cbd5e1;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+  border-color: var(--color-border-strong);
+  box-shadow: var(--shadow-md);
 }
 
+/* The 4px left accent encodes priority (color + the priority badge text, so not color-only) */
 .task-item.priority-high {
-  border-left: 4px solid #dc2626;
+  border-left: 4px solid var(--color-danger);
 }
 
 .task-item.priority-medium {
-  border-left: 4px solid #f59e0b;
+  border-left: 4px solid var(--color-warning);
 }
 
 .task-item.priority-low {
-  border-left: 4px solid #2563eb;
+  border-left: 4px solid var(--color-info);
 }
 
 .task-item.completed {
-  opacity: 0.6;
+  opacity: .7;
 }
 
 .task-header {
   display: flex;
   justify-content: space-between;
   align-items: flex-start;
-  margin-bottom: 0.75rem;
-  gap: 1rem;
+  margin-bottom: var(--space-3);
+  gap: var(--space-4);
 }
 
 .task-check-title {
   display: flex;
   align-items: center;
-  gap: 0.75rem;
+  gap: var(--space-3);
   flex: 1;
+  min-width: 0;
 }
 
 .task-checkbox {
-  width: 20px;
-  height: 20px;
+  width: 1.25rem;
+  height: 1.25rem;
   cursor: pointer;
-  accent-color: #667eea;
+  accent-color: var(--color-primary);
   flex-shrink: 0;
 }
 
 .task-title {
   flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
   cursor: pointer;
   user-select: none;
-  color: #0f172a;
-  font-size: 1rem;
+  color: var(--color-text);
+  font-size: .938rem;
   font-weight: 600;
   line-height: 1.4;
 }
 
 .task-item.completed .task-title {
   text-decoration: line-through;
-  color: #94a3b8;
+  color: var(--color-text-muted);
 }
 
 .task-delete-btn {
-  width: 28px;
-  height: 28px;
-  background: #ef4444;
-  color: white;
-  border: none;
-  border-radius: 6px;
+  width: 2rem;
+  height: 2rem;
+  background: var(--color-danger-bg);
+  color: var(--color-danger-text);
+  border: 1px solid var(--color-danger-soft);
+  border-radius: var(--radius-sm);
   font-size: 1.25rem;
   line-height: 1;
   cursor: pointer;
-  transition: all 0.2s ease;
+  transition: background-color .15s ease;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -524,89 +534,115 @@ label {
 }
 
 .task-delete-btn:hover {
-  background: #dc2626;
-  transform: scale(1.1);
+  background: var(--color-danger-soft);
 }
 
 .task-footer {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 1rem;
+  gap: var(--space-3);
+}
+
+.priority-badge,
+.status-badge {
+  font-size: .75rem;
+  font-weight: 600;
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-full);
+  line-height: 1.25;
+  white-space: nowrap;
 }
 
 .priority-badge {
-  font-size: 0.688rem;
-  font-weight: 600;
   text-transform: uppercase;
-  padding: 0.25rem 0.625rem;
-  border-radius: 4px;
-  letter-spacing: 0.025em;
+  letter-spacing: .025em;
 }
 
-.priority-badge.high {
-  background: #fecaca;
-  color: #991b1b;
+.priority-badge.high,
+.status-badge.overdue {
+  background: var(--color-danger-soft);
+  color: var(--color-danger-text);
 }
 
-.priority-badge.medium {
-  background: #fed7aa;
-  color: #92400e;
+.priority-badge.medium,
+.status-badge.urgent {
+  background: var(--color-warning-soft);
+  color: var(--color-warning-text);
 }
 
-.priority-badge.low {
-  background: #dbeafe;
-  color: #1e40af;
+.priority-badge.low,
+.status-badge.upcoming {
+  background: var(--color-info-soft);
+  color: var(--color-info-text);
+}
+
+.status-badge.completed {
+  background: var(--color-success-soft);
+  color: var(--color-success-text);
+}
+
+.status-badge {
+  margin-left: auto;
 }
 
 .task-due-date {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
-  font-size: 0.813rem;
-  color: #64748b;
+  gap: var(--space-2);
+  font-size: .813rem;
+  color: var(--color-text-muted);
 }
 
 .task-due-date svg {
-  color: #94a3b8;
+  flex-shrink: 0;
 }
 
-.status-badge {
-  font-size: 0.75rem;
-  font-weight: 600;
-  padding: 0.25rem 0.625rem;
-  border-radius: 4px;
-  margin-left: auto;
-}
+/* Mobile: stack the form fields and make the primary action full width */
+@media (max-width: 767.98px) {
+  .modal-header,
+  .modal-footer {
+    padding: var(--space-3) var(--space-4);
+  }
 
-.status-badge.overdue {
-  background: #fecaca;
-  color: #991b1b;
-}
+  .modal-body {
+    padding: var(--space-4);
+  }
 
-.status-badge.urgent {
-  background: #fed7aa;
-  color: #92400e;
-}
+  .task-form {
+    padding: var(--space-4);
+  }
 
-.status-badge.upcoming {
-  background: #dbeafe;
-  color: #1e40af;
-}
+  .form-row {
+    flex-direction: column;
+  }
 
-.status-badge.completed {
-  background: #d1fae5;
-  color: #065f46;
+  .form-group-btn {
+    align-items: stretch;
+  }
+
+  .form-group-btn .task-add-btn {
+    width: 100%;
+  }
+
+  .modal-footer .btn-secondary {
+    flex: 1;
+  }
+
+  .status-badge {
+    margin-left: 0;
+  }
 }
 
 /* Modal transitions */
 .modal-enter-active,
 .modal-leave-active {
-  transition: opacity 0.3s ease;
+  transition: opacity .2s ease;
 }
 
 .modal-enter-active .modal-container,
 .modal-leave-active .modal-container {
-  transition: transform 0.3s ease;
+  transition: transform .2s ease;
 }
 
 .modal-enter-from,
@@ -616,6 +652,6 @@ label {
 
 .modal-enter-from .modal-container,
 .modal-leave-to .modal-container {
-  transform: scale(0.9);
+  transform: scale(0.95);
 }
 </style>

@@ -1,8 +1,10 @@
 <template>
   <div class="restocking">
     <div class="page-header">
-      <h2>{{ t('restocking.title') }}</h2>
-      <p>{{ t('restocking.description') }}</p>
+      <div class="page-header-text">
+        <h1>{{ t('restocking.title') }}</h1>
+        <p>{{ t('restocking.description') }}</p>
+      </div>
     </div>
 
     <div class="card budget-card">
@@ -28,7 +30,7 @@
 
     <div v-if="loading" class="loading">{{ t('common.loading') }}</div>
     <div v-else>
-      <div v-if="error" class="error">{{ error }}</div>
+      <div v-if="error" class="error" role="alert">{{ error }}</div>
 
       <div v-if="recommendations" :class="{ refreshing: stale }">
         <div class="stats-grid">
@@ -76,7 +78,7 @@
 
           <div v-if="items.length === 0" class="empty-state">{{ t('restocking.empty') }}</div>
           <div v-else class="table-container">
-            <table>
+            <table class="restock-table">
               <thead>
                 <tr>
                   <th>{{ t('restocking.table.sku') }}</th>
@@ -305,175 +307,234 @@ export default {
 </script>
 
 <style scoped>
-.budget-card {
-  padding: 1.5rem;
-}
-
+/* ---- Budget control ---- */
+/* Card padding and surface come from the shared .card */
 .budget-header {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
   align-items: baseline;
-  margin-bottom: 1rem;
+  gap: var(--space-2) var(--space-4);
+  margin-bottom: var(--space-4);
 }
 
+/* Same look as .stat-label */
 .budget-label {
-  color: #64748b;
-  font-size: 0.875rem;
+  color: var(--color-text-muted);
+  font-size: .75rem;
   font-weight: 600;
   text-transform: uppercase;
-  letter-spacing: 0.5px;
+  letter-spacing: .05em;
 }
 
 .budget-value {
-  font-size: 2.25rem;
+  font-size: 2rem;
+  line-height: 1.2;
   font-weight: 700;
-  color: #0f172a;
+  color: var(--color-text);
   letter-spacing: -0.025em;
 }
 
-/* Range slider: filled portion up to the thumb is blue, remainder slate */
+/* Range slider: filled portion up to the thumb is primary, remainder neutral.
+   --fill is set inline from the script (percentage of the range). */
 .budget-slider {
   -webkit-appearance: none;
   appearance: none;
   display: block;
   width: 100%;
-  height: 22px;
+  height: 1.5rem; /* comfortable touch target around the 6px track */
   background: transparent;
   cursor: pointer;
   --fill: 50%;
 }
 
-.budget-slider:focus {
-  outline: none;
-}
+/* No outline reset here: the global :focus-visible ring draws around the whole input */
 
 .budget-slider::-webkit-slider-runnable-track {
   height: 6px;
-  border-radius: 3px;
-  background: linear-gradient(to right, #2563eb var(--fill), #e2e8f0 var(--fill));
+  border-radius: var(--radius-full);
+  background: linear-gradient(to right, var(--color-primary) var(--fill), var(--color-border) var(--fill));
 }
 
 .budget-slider::-moz-range-track {
   height: 6px;
-  border-radius: 3px;
-  background: linear-gradient(to right, #2563eb var(--fill), #e2e8f0 var(--fill));
+  border-radius: var(--radius-full);
+  background: linear-gradient(to right, var(--color-primary) var(--fill), var(--color-border) var(--fill));
 }
 
+/* Both thumbs share the same size (Firefox previously rendered a smaller one) */
 .budget-slider::-webkit-slider-thumb {
   -webkit-appearance: none;
   appearance: none;
-  width: 20px;
-  height: 20px;
-  margin-top: -7px; /* centre the thumb on the 6px track */
-  border-radius: 50%;
-  background: #2563eb;
-  border: 2px solid white;
-  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.3);
-  transition: box-shadow 0.2s;
+  box-sizing: border-box;
+  width: 1.25rem;
+  height: 1.25rem;
+  margin-top: -7px; /* centre the 20px thumb on the 6px track: (6 - 20) / 2 */
+  border-radius: var(--radius-full);
+  background: var(--color-primary);
+  border: 2px solid var(--color-surface);
+  box-shadow: var(--shadow-md);
 }
 
 .budget-slider::-moz-range-thumb {
-  width: 16px;
-  height: 16px;
-  border-radius: 50%;
-  background: #2563eb;
-  border: 2px solid white;
-  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.3);
-  transition: box-shadow 0.2s;
+  box-sizing: border-box;
+  width: 1.25rem;
+  height: 1.25rem;
+  border-radius: var(--radius-full);
+  background: var(--color-primary);
+  border: 2px solid var(--color-surface);
+  box-shadow: var(--shadow-md);
 }
 
-.budget-slider:focus-visible::-webkit-slider-thumb {
-  border-color: #3b82f6;
-  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.3);
+.budget-slider:hover::-webkit-slider-thumb {
+  background: var(--color-primary-hover);
 }
 
-.budget-slider:focus-visible::-moz-range-thumb {
-  border-color: #3b82f6;
-  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.3);
+.budget-slider:hover::-moz-range-thumb {
+  background: var(--color-primary-hover);
 }
 
 .budget-scale {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
-  margin-top: 0.5rem;
-  color: #64748b;
-  font-size: 0.813rem;
+  gap: var(--space-1) var(--space-4);
+  margin-top: var(--space-2);
+  color: var(--color-text-muted);
+  font-size: .813rem;
 }
 
+/* ---- Results ---- */
 /* Dim the list while a reload is pending */
 .refreshing {
   opacity: 0.6;
   transition: opacity 0.15s;
 }
 
+/* Large amounts in the display currency (e.g. yen) must wrap rather than overflow the card */
+.stat-value {
+  overflow-wrap: anywhere;
+}
+
+/* 12 columns: at the 1440px desktop width the card is about 1070px wide, so headers wrap
+   and cell padding is tightened to keep Urgency and Trend (the most useful columns)
+   visible without scrolling. min-width is the fallback: below it the table scrolls inside
+   .table-container instead of squeezing the columns or overflowing the page. */
+.restock-table {
+  min-width: 60rem;
+}
+
+.restock-table th,
+.restock-table td {
+  padding-left: var(--space-2);
+  padding-right: var(--space-2);
+}
+
+/* Headers may wrap on two lines (the shared th and .num rules force nowrap otherwise) */
+.restock-table th,
+.restock-table th.num {
+  white-space: normal;
+  vertical-align: bottom;
+}
+
+/* SKUs such as FLT-405 must not break on the hyphen */
+.restock-table td:first-child {
+  white-space: nowrap;
+}
+
+.restock-table td strong {
+  color: var(--color-text);
+  font-weight: 600;
+}
+
+/* Numeric columns, right-aligned (header and cells) */
 .num {
   text-align: right;
   white-space: nowrap;
 }
 
 .place-order-btn {
-  padding: 0.5rem 1.25rem;
-  background: #2563eb;
-  color: white;
-  border: 1px solid #2563eb;
-  border-radius: 6px;
-  font-size: 0.875rem;
+  min-height: 2.5rem;
+  padding: var(--space-2) var(--space-5);
+  background: var(--color-primary);
+  color: #ffffff;
+  border: 1px solid var(--color-primary);
+  border-radius: var(--radius-md);
+  font-size: .875rem;
   font-weight: 600;
   font-family: inherit;
   cursor: pointer;
-  transition: background-color 0.2s, border-color 0.2s;
+  transition: background-color .15s ease, border-color .15s ease;
 }
 
 .place-order-btn:hover:not(:disabled) {
-  background: #1d4ed8;
-  border-color: #1d4ed8;
+  background: var(--color-primary-hover);
+  border-color: var(--color-primary-hover);
 }
 
-.place-order-btn:focus-visible {
-  outline: none;
-  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.3);
-}
+/* Focus ring comes from the global :focus-visible rule */
 
+/* Disabled: neutral grey surface, clearly distinct from the blue enabled state */
 .place-order-btn:disabled {
-  background: #cbd5e1;
-  border-color: #cbd5e1;
-  color: #64748b;
+  background: var(--color-surface-muted);
+  border-color: var(--color-border-strong);
+  color: var(--color-text-muted);
   cursor: not-allowed;
 }
 
+/* Success banner (the error banner uses the shared .error) */
 .confirmation {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
   align-items: center;
-  gap: 1rem;
-  background: #ecfdf5;
-  border: 1px solid #a7f3d0;
-  color: #065f46;
-  padding: 0.875rem 1rem;
-  border-radius: 8px;
-  margin-bottom: 1rem;
-  font-size: 0.938rem;
+  gap: var(--space-3);
+  background: var(--color-success-soft);
+  border: 1px solid var(--color-success);
+  color: var(--color-success-text);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+  margin-bottom: var(--space-4);
+  font-size: .938rem;
 }
 
 .confirmation-details {
-  margin-left: 0.75rem;
+  margin-left: var(--space-3);
 }
 
+/* Same colour as the banner text: the primary blue has too little contrast on the green background */
 .confirmation-link {
-  color: #2563eb;
+  color: inherit;
   font-weight: 600;
-  text-decoration: none;
+  text-decoration: underline;
   white-space: nowrap;
 }
 
 .confirmation-link:hover {
-  text-decoration: underline;
+  text-decoration: none;
 }
 
 .empty-state {
   text-align: center;
-  padding: 2.5rem 1rem;
-  color: #64748b;
-  font-size: 0.938rem;
+  padding: var(--space-6) var(--space-4);
+  color: var(--color-text-muted);
+  font-size: .938rem;
+}
+
+@media (max-width: 767.98px) {
+  /* Budget value above the slider, details on their own line */
+  .budget-header {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .place-order-btn {
+    width: 100%;
+  }
+
+  .confirmation-details {
+    display: block;
+    margin-left: 0;
+  }
 }
 </style>
