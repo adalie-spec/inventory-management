@@ -6,6 +6,11 @@ export default {
     orders: '注文',
     finance: '財務',
     demandForecast: '需要予測',
+    reports: 'レポート',
+    skipToContent: 'メインコンテンツへスキップ',
+    mainNavigation: 'メインナビゲーション',
+    openMenu: 'ナビゲーションメニューを開く',
+    closeMenu: 'ナビゲーションメニューを閉じる',
     companyName: '触媒コンポーネンツ',
     subtitle: '在庫管理システム'
   },
@@ -13,6 +18,7 @@ export default {
   // Dashboard
   dashboard: {
     title: '概要',
+    description: '主要指標、注文の状況、在庫不足をひと目で確認できます',
     kpi: {
       title: '主要業績評価指標',
       inventoryTurnover: '在庫回転率',
@@ -195,7 +201,8 @@ export default {
     category: 'カテゴリ',
     orderStatus: '注文ステータス',
     all: 'すべて',
-    allMonths: 'すべての月'
+    allMonths: 'すべての月',
+    reset: 'すべてのフィルターをリセット'
   },
 
   // Statuses
@@ -293,9 +300,15 @@ export default {
     close: '閉じる'
   },
 
+  // Reports
+  reports: {
+    description: '四半期のパフォーマンス指標と月次トレンドを確認します'
+  },
+
   // Tasks Modal
   tasks: {
     title: 'マイタスク',
+    deleteTask: 'タスクを削除',
     taskTitle: 'タスク名',
     taskTitlePlaceholder: 'タスク名を入力...',
     priority: '優先度',
