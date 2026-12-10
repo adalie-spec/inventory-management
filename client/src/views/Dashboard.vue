@@ -304,7 +304,7 @@
 
 <script>
 import { ref, onMounted, computed, watch } from 'vue'
-import { api } from '../api'
+import { api, excludeRestockOrders } from '../api'
 import { useFilters } from '../composables/useFilters'
 import { useI18n } from '../composables/useI18n'
 import { formatCurrency } from '../utils/currency'
@@ -577,7 +577,9 @@ export default {
         ])
 
         summary.value = summaryData
-        allOrders.value = ordersData
+        // Restock orders are supplier purchases, not customer revenue: keep them out of the
+        // order counts, status breakdown, monthly trend and top-products revenue derived here
+        allOrders.value = excludeRestockOrders(ordersData)
         inventoryItems.value = inventoryData
         allBacklogItems.value = backlogData
       } catch (err) {

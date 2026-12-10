@@ -11,6 +11,9 @@ const translations = {
 const savedLocale = localStorage.getItem('app-locale') || 'en'
 const currentLocale = ref(savedLocale)
 
+// Keep <html lang> in sync with the UI language (screen-reader pronunciation, hyphenation, CJK fonts)
+document.documentElement.lang = savedLocale
+
 // Currency is automatically set based on locale (en -> USD, ja -> JPY)
 const currentCurrency = computed(() => {
   return currentLocale.value === 'ja' ? 'JPY' : 'USD'
@@ -61,6 +64,7 @@ export function useI18n() {
     if (translations[locale]) {
       currentLocale.value = locale
       localStorage.setItem('app-locale', locale)
+      document.documentElement.lang = locale
     }
   }
 

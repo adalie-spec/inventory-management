@@ -17,7 +17,8 @@ const router = createRouter({
     { path: '/orders', component: Orders },
     { path: '/demand', component: Demand },
     { path: '/spending', component: Spending },
-    { path: '/restocking', component: Restocking },
+    // The 4 global filters do not apply to restocking (budget-driven, whole inventory): hide the FilterBar
+    { path: '/restocking', component: Restocking, meta: { hideFilters: true } },
     { path: '/reports', component: Reports }
   ]
 })

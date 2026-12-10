@@ -187,7 +187,7 @@
 
 <script>
 import { ref, onMounted, watch, computed } from 'vue'
-import { api } from '../api'
+import { api, excludeRestockOrders } from '../api'
 import { useFilters } from '../composables/useFilters'
 import { useI18n } from '../composables/useI18n'
 import { formatCurrency as formatCurrencyUtil } from '../utils/currency'
@@ -376,7 +376,9 @@ export default {
         allMonthlySpending.value = monthlyRes
         allCategorySpending.value = categoryRes
         allTransactions.value = transactionsRes
-        allOrders.value = ordersRes
+        // Restock orders are supplier purchases (already counted on the cost side), not customer
+        // revenue: exclude them from the revenue, order count and monthly revenue chart
+        allOrders.value = excludeRestockOrders(ordersRes)
       } catch (err) {
         error.value = 'Failed to load financial data: ' + err.message
       } finally {
@@ -519,7 +521,8 @@ export default {
 }
 
 .stat-change.positive {
-  color: var(--color-success);
+  /* --color-success (#059669) is only 3.77:1 on white; the text variant passes 4.5:1 */
+  color: var(--color-success-text);
 }
 
 .stat-change.negative {
@@ -754,7 +757,8 @@ export default {
 }
 
 .change.positive {
-  color: var(--color-success);
+  /* --color-success (#059669) is only 3.77:1 on white; the text variant passes 4.5:1 */
+  color: var(--color-success-text);
 }
 
 .change.negative {

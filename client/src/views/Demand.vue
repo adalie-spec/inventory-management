@@ -183,12 +183,14 @@ export default {
 
       // If change is within ±2%, consider it stable and show blue
       if (changePercent <= 2) {
-        return '#3b82f6' // Blue for stable
+        return 'var(--color-info-text)' // Blue for stable
       }
 
-      if (change > 0) return '#10b981' // Green for increasing
-      if (change < 0) return '#ef4444' // Red for decreasing
-      return '#3b82f6' // Blue for no change
+      // Text-variant tokens (not the bright status colours): they are used as text colour on white
+      // and must reach 4.5:1 contrast
+      if (change > 0) return 'var(--color-success-text)' // Green for increasing
+      if (change < 0) return 'var(--color-danger-text)' // Red for decreasing
+      return 'var(--color-info-text)' // Blue for no change
     }
 
     const translatePeriod = (period) => {

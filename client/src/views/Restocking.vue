@@ -20,6 +20,7 @@
         :min="BUDGET_MIN"
         :max="BUDGET_MAX"
         :step="BUDGET_STEP"
+        :aria-valuetext="formatBudget(budgetDisplay)"
         :style="{ '--fill': sliderFill }"
       />
       <div class="budget-scale">
@@ -30,7 +31,10 @@
 
     <div v-if="loading" class="loading">{{ t('common.loading') }}</div>
     <div v-else>
-      <div v-if="error" class="error" role="alert">{{ error }}</div>
+      <div v-if="error" class="error load-error" role="alert">
+        <span>{{ error }}</span>
+        <button type="button" class="retry-btn" @click="retryLoad">{{ t('restocking.retry') }}</button>
+      </div>
 
       <div v-if="recommendations" :class="{ refreshing: stale }">
         <div class="stats-grid">
@@ -160,12 +164,23 @@ export default {
     const submitting = ref(false)
     const orderError = ref(null)
     const lastOrder = ref(null)
+    // Signature of the list the last successful order was built from. While the displayed list
+    // still has this signature, ordering again would create a duplicate order.
+    const orderedSignature = ref(null)
 
     let debounceTimer = null
     let requestSeq = 0 // id of the latest request; older responses are discarded
     let unmounted = false
 
     const items = computed(() => recommendations.value ? recommendations.value.items : [])
+
+    // Identity of a recommendation list: the budget it was computed for (echoed by the API)
+    // plus every SKU with its quantity. Two lists with the same signature produce the same order.
+    const signatureOf = (data) => {
+      if (!data) return null
+      return `${data.budget}|${data.items.map(item => `${item.sku}:${item.recommended_qty}`).join(',')}`
+    }
+    const listSignature = computed(() => signatureOf(recommendations.value))
 
     // The API works in USD, the slider in the display currency (USD -> JPY is x rate).
     // Divide by the rate exposed by convertAmount so the rate stays defined in one place.
@@ -192,13 +207,21 @@ export default {
       return `${Math.min(100, Math.max(0, pct))}%`
     })
 
-    const loadRecommendations = async () => {
+    // keepOrderState: the reload that follows a successful order must not clear its confirmation
+    // banner, even if the server now returns a different list
+    const loadRecommendations = async (keepOrderState = false) => {
       // Stale-response guard: a slower, earlier request must not overwrite a newer one
       const seq = ++requestSeq
       let failedReload = false
       try {
         const data = await api.getRestockRecommendations(budgetUsd.value)
         if (seq !== requestSeq || unmounted) return
+        // A different list than the one on screen: the banner and the "already ordered" lock
+        // described the previous list, so drop them
+        if (!keepOrderState && signatureOf(data) !== listSignature.value) {
+          lastOrder.value = null
+          orderedSignature.value = null
+        }
         recommendations.value = data
         error.value = null
       } catch (err) {
@@ -230,6 +253,15 @@ export default {
       budgetDisplay.value = Math.round(usd * rateFor(newCurrency))
     })
 
+    // New budget: the banner and the duplicate-order lock refer to the previous budget. Watching the
+    // USD amount (not the slider value) so a currency switch, which keeps the same budget, does not
+    // clear them. Runs immediately, before the debounced reload returns a new list.
+    watch(budgetUsd, () => {
+      lastOrder.value = null
+      orderError.value = null
+      orderedSignature.value = null
+    })
+
     // Debounce: wait for the slider to settle before hitting the API
     watch([budgetDisplay, currentCurrency], () => {
       stale.value = true
@@ -242,7 +274,10 @@ export default {
 
     const canSubmit = computed(() => {
       // Not while a reload is pending, otherwise the order would not match the slider
-      return items.value.length > 0 && !submitting.value && !stale.value
+      // Not right after a successful order for this very list: prevents an accidental double click
+      // from creating the same order again (re-enabled once the budget or the list changes)
+      const alreadyOrdered = orderedSignature.value !== null && orderedSignature.value === listSignature.value
+      return items.value.length > 0 && !submitting.value && !stale.value && !alreadyOrdered
     })
 
     const placeOrder = async () => {
@@ -250,6 +285,8 @@ export default {
       submitting.value = true
       orderError.value = null
       lastOrder.value = null
+      // Captured before the request: the list may be replaced while it is in flight
+      const sentSignature = listSignature.value
       try {
         // Send the budget the displayed list was computed with (echoed by the API),
         // so budget and items always belong together
@@ -259,8 +296,9 @@ export default {
         })
         if (unmounted) return
         lastOrder.value = order
+        orderedSignature.value = sentSignature
         cancelPendingReload()
-        await loadRecommendations()
+        await loadRecommendations(true)
       } catch (err) {
         if (unmounted) return
         // Keep the current list; show the server message when it is a plain string
@@ -272,7 +310,14 @@ export default {
       }
     }
 
-    onMounted(loadRecommendations)
+    // Retry after a failed load. Before any data has arrived, show the loading state again
+    const retryLoad = () => {
+      if (!recommendations.value) loading.value = true
+      cancelPendingReload()
+      loadRecommendations()
+    }
+
+    onMounted(() => loadRecommendations())
 
     onBeforeUnmount(() => {
       unmounted = true
@@ -299,6 +344,7 @@ export default {
       formatUnitCost,
       formatBudget,
       placeOrder,
+      retryLoad,
       translateProductName,
       translateWarehouse
     }
@@ -480,6 +526,32 @@ export default {
   border-color: var(--color-border-strong);
   color: var(--color-text-muted);
   cursor: not-allowed;
+}
+
+/* Load error: message on the left, retry button on the right */
+.load-error {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.retry-btn {
+  min-height: 2.25rem;
+  padding: var(--space-1) var(--space-4);
+  background: var(--color-surface);
+  color: var(--color-danger-text);
+  border: 1px solid var(--color-danger);
+  border-radius: var(--radius-md);
+  font-size: .875rem;
+  font-weight: 600;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.retry-btn:hover {
+  background: var(--color-danger-soft);
 }
 
 /* Success banner (the error banner uses the shared .error) */

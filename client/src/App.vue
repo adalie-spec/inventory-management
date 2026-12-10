@@ -52,7 +52,9 @@
       @click="closeMenu()"
     ></div>
 
-    <div class="app-column">
+    <!-- inert while the mobile drawer is open: keeps Tab and screen-reader focus inside the drawer
+         (the backdrop and the drawer are siblings of this column, so they stay interactive) -->
+    <div class="app-column" :inert="menuOpen">
       <div class="mobile-topbar">
         <button
           ref="menuButtonEl"
@@ -72,7 +74,8 @@
         <span class="mobile-topbar-title">{{ t('nav.companyName') }}</span>
       </div>
 
-      <FilterBar />
+      <!-- Hidden on routes whose data ignores the global filters (route meta.hideFilters) -->
+      <FilterBar v-if="showFilters" />
 
       <!-- tabindex="-1" lets the skip link move focus here in every browser -->
       <main id="main-content" class="main-content" tabindex="-1">
@@ -224,8 +227,23 @@ export default {
     // Navigating from the drawer closes it
     watch(() => route.fullPath, () => closeMenu())
 
-    onMounted(() => document.addEventListener('keydown', onKeydown))
-    onBeforeUnmount(() => document.removeEventListener('keydown', onKeydown))
+    const showFilters = computed(() => !route.meta.hideFilters)
+
+    // The drawer only exists below 768px. If the window grows past it while the drawer is open,
+    // close it: otherwise the page would stay inert (see :inert on .app-column) with no drawer shown.
+    const desktopQuery = window.matchMedia('(min-width: 768px)')
+    const onDesktopChange = (event) => {
+      if (event.matches) closeMenu()
+    }
+
+    onMounted(() => {
+      document.addEventListener('keydown', onKeydown)
+      desktopQuery.addEventListener('change', onDesktopChange)
+    })
+    onBeforeUnmount(() => {
+      document.removeEventListener('keydown', onKeydown)
+      desktopQuery.removeEventListener('change', onDesktopChange)
+    })
 
     const loadTasks = async () => {
       try {
@@ -293,6 +311,7 @@ export default {
       t,
       navItems,
       menuOpen,
+      showFilters,
       sidebarEl,
       menuButtonEl,
       closeMenu,

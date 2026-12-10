@@ -235,6 +235,7 @@ export default {
     submitting: '送信中...',
     empty: 'この予算では推奨される補充発注はありません',
     loadError: '推奨発注の読み込みに失敗しました',
+    retry: '再試行',
     orderError: '発注に失敗しました',
     success: '注文 {orderNumber} を発注しました',
     successDetails: '合計 {total}、リードタイム {days}日',
@@ -419,7 +420,14 @@ export default {
     '48V DC Power Supply Unit': '48V DC電源ユニット',
     'USB-C PD 100W Power Supply': 'USB-C PD 100W電源',
     'Battery Backup Power Supply': 'バッテリバックアップ電源',
-    'Adjustable Bench Power Supply': '可変ベンチ電源'
+    'Adjustable Bench Power Supply': '可変ベンチ電源',
+    'Industrial Widget Type A': '産業用ウィジェット タイプA',
+    'Steel Bearing Assembly': 'スチールベアリングアセンブリ',
+    'High-Temperature Gasket': '耐熱ガスケット',
+    'Electric Motor 5HP': '電動モーター 5HP',
+    'Oil Filter Cartridge': 'オイルフィルターカートリッジ',
+    'Pressure Relief Valve': '圧力逃がし弁',
+    'Logic Controller Board': 'ロジックコントローラーボード'
   },
 
   // Customer Names

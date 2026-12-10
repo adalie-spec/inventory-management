@@ -235,6 +235,7 @@ export default {
     submitting: 'Submitting...',
     empty: 'No restocking recommendations for this budget',
     loadError: 'Failed to load recommendations',
+    retry: 'Retry',
     orderError: 'Failed to place order',
     success: 'Order {orderNumber} placed',
     successDetails: 'Total {total}, lead time {days} days',

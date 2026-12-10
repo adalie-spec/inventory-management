@@ -2,6 +2,13 @@ import axios from 'axios'
 
 const API_BASE_URL = 'http://localhost:8001/api'
 
+// /api/orders returns customer orders AND restock orders (order_type === 'restock').
+// A restock is a purchase from a supplier (a cost), not revenue from a customer, so every
+// client-side revenue / order-count / fulfilment computation must go through this filter.
+// Single shared definition: Dashboard, Spending and Orders all use it.
+export const excludeRestockOrders = (orders) =>
+  (Array.isArray(orders) ? orders : []).filter(order => order.order_type !== 'restock')
+
 export const api = {
   async getInventory(filters = {}) {
     const params = new URLSearchParams()
