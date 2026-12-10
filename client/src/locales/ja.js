@@ -6,6 +6,12 @@ export default {
     orders: '注文',
     finance: '財務',
     demandForecast: '需要予測',
+    restocking: '補充発注',
+    reports: 'レポート',
+    skipToContent: 'メインコンテンツへスキップ',
+    mainNavigation: 'メインナビゲーション',
+    openMenu: 'ナビゲーションメニューを開く',
+    closeMenu: 'ナビゲーションメニューを閉じる',
     companyName: '触媒コンポーネンツ',
     subtitle: '在庫管理システム'
   },
@@ -13,6 +19,7 @@ export default {
   // Dashboard
   dashboard: {
     title: '概要',
+    description: '主要指標、注文の状況、在庫不足をひと目で確認できます',
     kpi: {
       title: '主要業績評価指標',
       inventoryTurnover: '在庫回転率',
@@ -112,6 +119,12 @@ export default {
     onTimeDelivery: '定時配達',
     itemsCount: '{count}件',
     quantity: '数量',
+    submittedOrders: '発注済み注文',
+    leadTime: 'リードタイム',
+    leadTimeDays: '{count}日',
+    estimatedDelivery: '納品予定日',
+    noSubmittedOrders: '発注済みの注文はまだありません',
+    submittedOrdersError: '発注済み注文の読み込みに失敗しました',
     table: {
       orderNumber: '注文番号',
       orderId: '注文ID',
@@ -188,6 +201,46 @@ export default {
     }
   },
 
+  // 補充発注
+  restocking: {
+    title: '補充発注',
+    description: '予算内で在庫不足を補うための推奨発注を表示します',
+    budget: '補充予算',
+    budgetMin: '最小',
+    budgetMax: '最大',
+    summary: {
+      budget: '予算',
+      recommendedSpend: '推奨支出額',
+      remainingBudget: '残予算',
+      itemsToOrder: '発注品目数'
+    },
+    recommendations: '推奨発注',
+    table: {
+      sku: 'SKU',
+      name: '品名',
+      warehouse: '倉庫',
+      onHand: '現在庫',
+      reorderPoint: '発注点',
+      forecast: '予測需要',
+      recommendedQty: '推奨数量',
+      unitCost: '単価',
+      lineTotal: '小計',
+      leadTime: 'リードタイム（日）',
+      urgency: '緊急度',
+      trend: 'トレンド'
+    },
+    urgent: '緊急',
+    normal: '通常',
+    placeOrder: '発注する',
+    submitting: '送信中...',
+    empty: 'この予算では推奨される補充発注はありません',
+    loadError: '推奨発注の読み込みに失敗しました',
+    orderError: '発注に失敗しました',
+    success: '注文 {orderNumber} を発注しました',
+    successDetails: '合計 {total}、リードタイム {days}日',
+    viewOrders: '注文画面で確認'
+  },
+
   // Filters
   filters: {
     timePeriod: '期間',
@@ -195,7 +248,8 @@ export default {
     category: 'カテゴリ',
     orderStatus: '注文ステータス',
     all: 'すべて',
-    allMonths: 'すべての月'
+    allMonths: 'すべての月',
+    reset: 'すべてのフィルターをリセット'
   },
 
   // Statuses
@@ -293,9 +347,15 @@ export default {
     close: '閉じる'
   },
 
+  // Reports
+  reports: {
+    description: '四半期のパフォーマンス指標と月次トレンドを確認します'
+  },
+
   // Tasks Modal
   tasks: {
     title: 'マイタスク',
+    deleteTask: 'タスクを削除',
     taskTitle: 'タスク名',
     taskTitlePlaceholder: 'タスク名を入力...',
     priority: '優先度',

@@ -1,8 +1,63 @@
 <template>
   <div class="orders">
     <div class="page-header">
-      <h2>{{ t('orders.title') }}</h2>
-      <p>{{ t('orders.description') }}</p>
+      <div class="page-header-text">
+        <h1>{{ t('orders.title') }}</h1>
+        <p>{{ t('orders.description') }}</p>
+      </div>
+    </div>
+
+    <!-- Submitted (restock) orders: separate fetch, independent of the global filters and of the
+         page-level loading/error state below, so it is declared outside that v-if chain -->
+    <div class="card">
+      <div class="card-header">
+        <h3 class="card-title">{{ t('orders.submittedOrders') }} ({{ submittedOrders.length }})</h3>
+      </div>
+      <div v-if="submittedLoading" class="loading">{{ t('common.loading') }}</div>
+      <div v-else-if="submittedError" class="error">{{ submittedError }}</div>
+      <div v-else-if="submittedOrders.length === 0" class="empty-state">{{ t('orders.noSubmittedOrders') }}</div>
+      <div v-else class="table-container">
+        <table class="orders-table">
+          <thead>
+            <tr>
+              <th class="col-order-number">{{ t('orders.table.orderNumber') }}</th>
+              <th class="col-date">{{ t('orders.table.orderDate') }}</th>
+              <th class="col-items">{{ t('orders.table.items') }}</th>
+              <th class="col-value">{{ t('orders.table.totalValue') }}</th>
+              <th class="col-status">{{ t('orders.table.status') }}</th>
+              <th class="col-lead">{{ t('orders.leadTime') }}</th>
+              <th class="col-date">{{ t('orders.estimatedDelivery') }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-for="order in submittedOrders" :key="order.id">
+              <td class="col-order-number"><strong>{{ order.order_number }}</strong></td>
+              <td class="col-date">{{ formatDate(order.order_date) }}</td>
+              <td class="col-items">
+                <details class="items-details">
+                  <summary class="items-summary">
+                    {{ t('orders.itemsCount', { count: order.items.length }) }}
+                  </summary>
+                  <div class="items-dropdown">
+                    <div v-for="item in order.items" :key="item.sku" class="item-entry">
+                      <span class="item-name">{{ translateProductName(item.name) }}</span>
+                      <span class="item-meta">{{ t('orders.quantity') }}: {{ item.quantity }} @ {{ formatPrice(item.unit_price) }}</span>
+                    </div>
+                  </div>
+                </details>
+              </td>
+              <td class="col-value"><strong>{{ formatMoney(order.total_value) }}</strong></td>
+              <td class="col-status">
+                <span :class="['badge', getOrderStatusClass(order.status)]">
+                  {{ t(`status.${order.status.toLowerCase()}`) }}
+                </span>
+              </td>
+              <td class="col-lead">{{ t('orders.leadTimeDays', { count: order.lead_time_days }) }}</td>
+              <td class="col-date">{{ formatDate(order.expected_delivery) }}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
     </div>
 
     <div v-if="loading" class="loading">{{ t('common.loading') }}</div>
@@ -83,6 +138,7 @@ import { ref, onMounted, watch, computed } from 'vue'
 import { api } from '../api'
 import { useFilters } from '../composables/useFilters'
 import { useI18n } from '../composables/useI18n'
+import { formatCurrency, formatCurrencyWithDecimals } from '../utils/currency'
 
 export default {
   name: 'Orders',
@@ -95,6 +151,13 @@ export default {
     const loading = ref(true)
     const error = ref(null)
     const orders = ref([])
+    const submittedOrders = ref([])
+    const submittedLoading = ref(true)
+    const submittedError = ref(null)
+
+    // API amounts are USD; these convert to the display currency
+    const formatMoney = (usd) => formatCurrency(usd, currentCurrency.value)
+    const formatPrice = (usd) => formatCurrencyWithDecimals(usd, currentCurrency.value, 2)
 
     // Use shared filters
     const {
@@ -111,8 +174,12 @@ export default {
         const filters = getCurrentFilters()
         const fetchedOrders = await api.getOrders(filters)
 
+        // Restock orders share the /orders list but are shown in "Submitted Orders";
+        // exclude them here so they are neither duplicated nor counted as customer orders
+        const customerOrders = fetchedOrders.filter(order => order.order_type !== 'restock')
+
         // Sort orders by order_date (earliest first)
-        orders.value = fetchedOrders.sort((a, b) => {
+        orders.value = customerOrders.sort((a, b) => {
           const dateA = new Date(a.order_date)
           const dateB = new Date(b.order_date)
           return dateA - dateB
@@ -121,6 +188,21 @@ export default {
         error.value = 'Failed to load orders: ' + err.message
       } finally {
         loading.value = false
+      }
+    }
+
+    // Not tied to the global filters and never touches the page-level loading/error state,
+    // so a failure here only affects the Submitted Orders card
+    const loadSubmittedOrders = async () => {
+      try {
+        submittedLoading.value = true
+        submittedError.value = null
+        submittedOrders.value = await api.getRestockOrders()
+      } catch (err) {
+        submittedError.value = t('orders.submittedOrdersError')
+        console.error('Failed to load submitted orders:', err)
+      } finally {
+        submittedLoading.value = false
       }
     }
 
@@ -146,20 +228,30 @@ export default {
     const formatDate = (dateString) => {
       const { currentLocale } = useI18n()
       const locale = currentLocale.value === 'ja' ? 'ja-JP' : 'en-US'
-      return new Date(dateString).toLocaleDateString(locale, {
+      const date = new Date(dateString)
+      if (isNaN(date.getTime())) return '-'
+      return date.toLocaleDateString(locale, {
         year: 'numeric',
         month: 'short',
         day: 'numeric'
       })
     }
 
-    onMounted(loadOrders)
+    onMounted(() => {
+      loadOrders()
+      loadSubmittedOrders()
+    })
 
     return {
       t,
       loading,
       error,
       orders,
+      submittedOrders,
+      submittedLoading,
+      submittedError,
+      formatMoney,
+      formatPrice,
       getOrdersByStatus,
       getOrderStatusClass,
       formatDate,
@@ -172,61 +264,98 @@ export default {
 </script>
 
 <style scoped>
-/* Fixed table layout to prevent column shifting */
+/* Fixed layout keeps columns stable; min-width makes the table scroll inside
+   .table-container on narrow screens instead of squeezing the columns */
 .orders-table {
   table-layout: fixed;
   width: 100%;
+  min-width: 64.5rem;
 }
 
-/* Column widths */
+.orders-table th,
+.orders-table td {
+  overflow-wrap: anywhere;
+}
+
+/* Column widths (sum = min-width above) */
 .col-order-number {
-  width: 130px;
+  width: 9.5rem;
+  white-space: nowrap;
 }
 
 .col-customer {
-  width: 180px;
+  width: 10rem;
 }
 
 .col-items {
-  width: 200px;
+  width: 11rem;
 }
 
 .col-status {
-  width: 130px;
+  width: 10.5rem; /* fits the longest badge (BACKORDERED) */
 }
 
 .col-date {
-  width: 140px;
+  width: 8rem;
+  white-space: nowrap;
 }
 
 .col-value {
-  width: 120px;
+  width: 7.5rem;
+  text-align: right;
+  white-space: nowrap;
 }
 
-/* Items details styling */
-.items-details {
-  position: relative;
+.col-lead {
+  width: 7rem;
+  white-space: nowrap;
 }
 
+/* "Expected delivery" is wider than its 8rem column and ran into the next header:
+   let date headers wrap (cells keep nowrap so dates stay on one line) */
+th.col-date {
+  white-space: normal;
+}
+
+/* Empty state of the "Submitted Orders" card (added with the restocking feature) */
+.empty-state {
+  text-align: center;
+  padding: var(--space-6) var(--space-4);
+  color: var(--color-text-muted);
+  font-size: 0.938rem;
+}
+
+.orders-table td strong {
+  color: var(--color-text);
+  font-weight: 600;
+}
+
+/* Items disclosure */
 .items-summary {
-  cursor: pointer;
-  color: #3b82f6;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--color-primary);
   font-weight: 500;
   list-style: none;
   user-select: none;
-  display: inline-block;
+  cursor: pointer;
+  border-radius: var(--radius-sm);
 }
 
 .items-summary::-webkit-details-marker {
   display: none;
 }
 
+/* CSS triangle instead of a text glyph, rotates when open */
 .items-summary::before {
-  content: '▶';
-  display: inline-block;
-  margin-right: 0.375rem;
-  font-size: 0.75rem;
-  transition: transform 0.2s;
+  content: '';
+  width: 0;
+  height: 0;
+  border-style: solid;
+  border-width: 4px 0 4px 6px;
+  border-color: transparent transparent transparent currentColor;
+  transition: transform .2s ease;
 }
 
 .items-details[open] .items-summary::before {
@@ -234,32 +363,27 @@ export default {
 }
 
 .items-summary:hover {
-  color: #2563eb;
+  color: var(--color-primary-hover);
   text-decoration: underline;
 }
 
-/* Dropdown container */
+/* The list expands in the cell flow rather than floating (position: absolute):
+   .table-container has overflow-x: auto, which also clips vertically, so a
+   floating panel on the last rows would be cut off or add a scrollbar */
 .items-dropdown {
-  position: absolute;
-  top: 100%;
-  left: 0;
-  margin-top: 0.5rem;
-  background: white;
-  border: 1px solid #e2e8f0;
-  border-radius: 8px;
-  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
-  padding: 0.75rem;
-  z-index: 10;
-  min-width: 300px;
-  max-width: 400px;
+  margin-top: var(--space-2);
+  padding: var(--space-2);
+  background: var(--color-bg);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
 }
 
 .item-entry {
   display: flex;
   flex-direction: column;
-  gap: 0.25rem;
-  padding: 0.5rem;
-  border-bottom: 1px solid #f1f5f9;
+  gap: var(--space-1);
+  padding: var(--space-2);
+  border-bottom: 1px solid var(--color-border);
 }
 
 .item-entry:last-child {
@@ -267,13 +391,13 @@ export default {
 }
 
 .item-name {
-  font-size: 0.875rem;
+  font-size: .875rem;
   font-weight: 500;
-  color: #0f172a;
+  color: var(--color-text);
 }
 
 .item-meta {
-  font-size: 0.813rem;
-  color: #64748b;
+  font-size: .813rem;
+  color: var(--color-text-muted);
 }
 </style>

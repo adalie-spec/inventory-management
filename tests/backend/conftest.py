@@ -1,6 +1,7 @@
 """
 Pytest configuration and fixtures for backend API tests.
 """
+import copy
 import sys
 from pathlib import Path
 
@@ -12,6 +13,19 @@ server_path = Path(__file__).parent.parent.parent / "server"
 sys.path.insert(0, str(server_path))
 
 from main import app
+from mock_data import orders as shared_orders
+
+
+@pytest.fixture(autouse=True)
+def restore_orders():
+    """Undo orders created during a test so later tests see the original data.
+
+    Restores in place: main.py holds a reference to this same list object, so
+    rebinding the name (or monkeypatching mock_data) would not affect it.
+    """
+    backup = copy.deepcopy(shared_orders)
+    yield
+    shared_orders[:] = backup
 
 
 @pytest.fixture

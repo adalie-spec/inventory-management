@@ -6,6 +6,12 @@ export default {
     orders: 'Orders',
     finance: 'Finance',
     demandForecast: 'Demand Forecast',
+    restocking: 'Restocking',
+    reports: 'Reports',
+    skipToContent: 'Skip to main content',
+    mainNavigation: 'Main navigation',
+    openMenu: 'Open navigation menu',
+    closeMenu: 'Close navigation menu',
     companyName: 'Catalyst Components',
     subtitle: 'Inventory Management System'
   },
@@ -13,6 +19,7 @@ export default {
   // Dashboard
   dashboard: {
     title: 'Overview',
+    description: 'Key performance indicators, order health and inventory shortages at a glance',
     kpi: {
       title: 'Key Performance Indicators',
       inventoryTurnover: 'Inventory Turnover Rate',
@@ -112,6 +119,12 @@ export default {
     onTimeDelivery: 'On-Time Delivery',
     itemsCount: '{count} items',
     quantity: 'Qty',
+    submittedOrders: 'Submitted Orders',
+    leadTime: 'Lead Time',
+    leadTimeDays: '{count} days',
+    estimatedDelivery: 'Estimated Delivery',
+    noSubmittedOrders: 'No submitted orders yet',
+    submittedOrdersError: 'Failed to load submitted orders',
     table: {
       orderNumber: 'Order Number',
       orderId: 'Order ID',
@@ -188,6 +201,46 @@ export default {
     }
   },
 
+  // Restocking
+  restocking: {
+    title: 'Restocking',
+    description: 'Recommended purchase orders to replenish low stock within your budget',
+    budget: 'Restocking Budget',
+    budgetMin: 'Min',
+    budgetMax: 'Max',
+    summary: {
+      budget: 'Budget',
+      recommendedSpend: 'Recommended Spend',
+      remainingBudget: 'Remaining Budget',
+      itemsToOrder: 'Items to Order'
+    },
+    recommendations: 'Recommendations',
+    table: {
+      sku: 'SKU',
+      name: 'Item Name',
+      warehouse: 'Warehouse',
+      onHand: 'On Hand',
+      reorderPoint: 'Reorder Point',
+      forecast: 'Forecast Demand',
+      recommendedQty: 'Recommended Qty',
+      unitCost: 'Unit Cost',
+      lineTotal: 'Line Total',
+      leadTime: 'Lead Time (days)',
+      urgency: 'Urgency',
+      trend: 'Trend'
+    },
+    urgent: 'Urgent',
+    normal: 'Normal',
+    placeOrder: 'Place Order',
+    submitting: 'Submitting...',
+    empty: 'No restocking recommendations for this budget',
+    loadError: 'Failed to load recommendations',
+    orderError: 'Failed to place order',
+    success: 'Order {orderNumber} placed',
+    successDetails: 'Total {total}, lead time {days} days',
+    viewOrders: 'View in Orders'
+  },
+
   // Filters
   filters: {
     timePeriod: 'Time Period',
@@ -195,7 +248,8 @@ export default {
     category: 'Category',
     orderStatus: 'Order Status',
     all: 'All',
-    allMonths: 'All Months'
+    allMonths: 'All Months',
+    reset: 'Reset all filters'
   },
 
   // Statuses
@@ -293,9 +347,15 @@ export default {
     close: 'Close'
   },
 
+  // Reports
+  reports: {
+    description: 'View quarterly performance metrics and monthly trends'
+  },
+
   // Tasks Modal
   tasks: {
     title: 'My Tasks',
+    deleteTask: 'Delete task',
     taskTitle: 'Task Title',
     taskTitlePlaceholder: 'Enter task title...',
     priority: 'Priority',
