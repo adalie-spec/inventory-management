@@ -2,10 +2,12 @@ import math
 import threading
 from datetime import datetime, timedelta
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Request
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
 from fastapi.middleware.cors import CORSMiddleware
 from typing import List, Optional
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from mock_data import inventory_items, orders, demand_forecasts, backlog_items, spending_summary, monthly_spending, category_spending, recent_transactions, purchase_orders
 
 app = FastAPI(title="Factory Inventory Management System")
@@ -49,6 +51,13 @@ def apply_filters(items: list, warehouse: Optional[str] = None, category: Option
         filtered = [item for item in filtered if item.get('status', '').lower() == status.lower()]
 
     return filtered
+
+# FastAPI's default 422 body repeats each rejected value under "input". For a field that failed because it
+# was too long, that sends the whole oversized value back, so drop it and keep loc/msg/type.
+@app.exception_handler(RequestValidationError)
+async def validation_error_handler(request: Request, exc: RequestValidationError):
+    errors = [{k: v for k, v in err.items() if k not in ("input", "ctx", "url")} for err in exc.errors()]
+    return JSONResponse(status_code=422, content={"detail": errors})
 
 # CORS middleware
 app.add_middleware(
@@ -149,15 +158,23 @@ class RestockRecommendations(BaseModel):
     remaining_budget: float
     items: List[RestockRecommendation]
 
+# Request size limits, defined before the models that use them
+MAX_ORDER_LINES = 100
+MAX_SKU_LENGTH = 32
+
 class RestockOrderLine(BaseModel):
-    sku: str
+    # Real SKUs are short; the cap stops an oversized string from being parsed and echoed back
+    sku: str = Field(max_length=MAX_SKU_LENGTH)
     quantity: int
 
 class RestockOrderRequest(BaseModel):
     # Echoed by the client with the list it was shown; it only bounds this order's total and is not
     # an authoritative spending limit (the demo has no budget store to check it against)
     budget: float
-    items: List[RestockOrderLine]
+    # Duplicate SKUs are rejected, so a valid order never has more lines than the catalog has items.
+    # The cap is enforced by pydantic so an oversized body is refused before the handler loops over it.
+    # An empty list is still rejected in the handler (400, not 422) to keep one error shape for bad orders.
+    items: List[RestockOrderLine] = Field(max_length=MAX_ORDER_LINES)
 
 # Supplier lead time per category, in days. Demo values: the data has no supplier lead time,
 # so these are fixed assumptions rather than measured figures.
@@ -176,6 +193,10 @@ MIN_PARTIAL_PERCENT = 10
 # Sanity cap on one order line. Prices come from inventory, but the budget in the request is
 # client-supplied, so this is the only hard stop against absurd quantities.
 MAX_LINE_QUANTITY = 1_000_000
+
+# Orders live in memory with no persistence, so every accepted order stays until restart. The cap keeps
+# a loop of valid POSTs from growing the list (and slowing every later request) without limit.
+MAX_RESTOCK_ORDERS = 500
 
 # Order ids are derived from max(existing) + 1; handlers run in a threadpool, so the read and the
 # append must be one atomic step or two concurrent orders would get the same id.
@@ -259,8 +280,10 @@ def get_dashboard_summary(
     # Filter inventory
     filtered_inventory = apply_filters(inventory_items, warehouse, category)
 
-    # Filter orders
-    filtered_orders = apply_filters(orders, warehouse, category, status)
+    # Filter orders. Supplier restocking orders are purchases, not customer orders: counting them would
+    # inflate pending_orders and total_orders_value every time someone submits a restock.
+    customer_orders = [o for o in orders if o.get("order_type") != "restock"]
+    filtered_orders = apply_filters(customer_orders, warehouse, category, status)
     filtered_orders = filter_by_month(filtered_orders, month)
 
     total_inventory_value = sum(item["quantity_on_hand"] * item["unit_cost"] for item in filtered_inventory)
@@ -506,9 +529,22 @@ def create_restock_order(request: RestockOrderRequest):
         "lead_time_days": lead_time_days,
     }
     with order_creation_lock:
+        # One pass over the list for the id, the order number and the cap check, instead of one pass each.
         # Continue the existing numbering: ids are sequential strings, order numbers are ORD-<year>-<NNNN>
-        new_order["id"] = str(max(int(o["id"]) for o in orders) + 1)
-        last_number = max(int(o["order_number"].rsplit("-", 1)[1]) for o in orders)
+        last_id = 0
+        last_number = 0
+        restock_count = 0
+        for o in orders:
+            last_id = max(last_id, int(o["id"]))
+            last_number = max(last_number, int(o["order_number"].rsplit("-", 1)[1]))
+            if o.get("order_type") == "restock":
+                restock_count += 1
+        if restock_count >= MAX_RESTOCK_ORDERS:
+            raise HTTPException(
+                status_code=409,
+                detail=f"Restock order limit reached ({MAX_RESTOCK_ORDERS}); restart the demo server to reset"
+            )
+        new_order["id"] = str(last_id + 1)
         new_order["order_number"] = f"ORD-{now.year}-{last_number + 1:04d}"
         # Append in place: mock_data and main share this list object
         orders.append(new_order)

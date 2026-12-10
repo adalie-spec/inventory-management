@@ -241,3 +241,48 @@ class TestRestockingHardening:
         for budget in range(1000, 500001, 7000):
             for item in client.get(f"/api/restocking/recommendations?budget={budget}").json()["items"]:
                 assert item["recommended_qty"] * 10 >= item["deficit"] or item["recommended_qty"] == item["deficit"]
+
+    def test_order_limit_is_enforced(self, client, monkeypatch):
+        """Once the cap on stored restock orders is reached, new orders get 409 and are not stored."""
+        import main
+
+        monkeypatch.setattr(main, "MAX_RESTOCK_ORDERS", 2)
+        payload = {"budget": 500000, "items": [{"sku": "PSU-501", "quantity": 1}]}
+        assert client.post("/api/restocking/orders", json=payload).status_code == 201
+        assert client.post("/api/restocking/orders", json=payload).status_code == 201
+
+        response = client.post("/api/restocking/orders", json=payload)
+        assert response.status_code == 409
+        assert "limit" in response.json()["detail"].lower()
+        assert len(client.get("/api/restocking/orders").json()) == 2
+
+    def test_too_many_lines_is_rejected(self, client):
+        """A body with more lines than the cap is refused by validation before any line is processed."""
+        lines = [{"sku": "PSU-501", "quantity": 1}] * 101
+        response = client.post("/api/restocking/orders", json={"budget": 500000, "items": lines})
+        assert response.status_code == 422
+
+    def test_oversized_sku_is_rejected_and_not_echoed(self, client):
+        """An overlong SKU is refused (422) and the response does not repeat it."""
+        long_sku = "X" * 10_000
+        response = client.post(
+            "/api/restocking/orders",
+            json={"budget": 500000, "items": [{"sku": long_sku, "quantity": 1}]},
+        )
+        assert response.status_code == 422
+        assert long_sku not in response.text
+
+
+class TestRestockOrdersAndDashboard:
+    """Restock orders are supplier purchases and must not change customer-order figures."""
+
+    def test_restock_order_does_not_change_dashboard_summary(self, client):
+        """pending_orders and total_orders_value are the same before and after a restock submission."""
+        before = client.get("/api/dashboard/summary").json()
+
+        payload = {"budget": 500000, "items": [{"sku": "PSU-501", "quantity": 10}]}
+        assert client.post("/api/restocking/orders", json=payload).status_code == 201
+
+        after = client.get("/api/dashboard/summary").json()
+        assert after["pending_orders"] == before["pending_orders"]
+        assert after["total_orders_value"] == before["total_orders_value"]
